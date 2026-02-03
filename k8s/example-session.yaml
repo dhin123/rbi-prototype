@@ -1,0 +1,12 @@
+apiVersion: versa.io/v1
+kind: RBISession
+metadata:
+  name: example-session
+  namespace: default
+spec:
+  userId: "user123"
+  targetUrl: "https://example.com"
+  sessionTimeout: 3600
+  resources:
+    cpu: "500m"
+    memory: "512Mi"

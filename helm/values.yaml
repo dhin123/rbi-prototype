@@ -1,0 +1,59 @@
+replicaCount: 3
+
+image:
+  repository: rbi-service
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+monitoring:
+  enabled: true
+  prometheus:
+    enabled: true
+    interval: 30s
+  grafana:
+    enabled: true
+
+controller:
+  enabled: true
+  image:
+    repository: rbi-controller
+    tag: "latest"
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+browserPod:
+  resources:
+    default:
+      cpu: "500m"
+      memory: "512Mi"
+  timeout: 3600
+
+security:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000

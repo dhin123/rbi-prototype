@@ -1,0 +1,14 @@
+apiVersion: v2
+name: rbi-service
+description: Remote Browser Isolation Service for Versa Networks
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - rbi
+  - browser-isolation
+  - security
+  - versa
+maintainers:
+  - name: Versa Networks
+    email: engineering@versa-networks.com

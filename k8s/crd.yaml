@@ -1,0 +1,81 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: rbisessions.versa.io
+spec:
+  group: versa.io
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  description: User ID for the session
+                targetUrl:
+                  type: string
+                  description: URL to be accessed in isolation
+                sessionTimeout:
+                  type: integer
+                  description: Session timeout in seconds
+                  default: 3600
+                resources:
+                  type: object
+                  properties:
+                    cpu:
+                      type: string
+                      default: "500m"
+                    memory:
+                      type: string
+                      default: "512Mi"
+              required:
+                - userId
+                - targetUrl
+            status:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                state:
+                  type: string
+                  enum:
+                    - Pending
+                    - Running
+                    - Terminated
+                    - Failed
+                containerName:
+                  type: string
+                createdAt:
+                  type: string
+                  format: date-time
+                lastAccessed:
+                  type: string
+                  format: date-time
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: User
+          type: string
+          jsonPath: .spec.userId
+        - name: State
+          type: string
+          jsonPath: .status.state
+        - name: Session ID
+          type: string
+          jsonPath: .status.sessionId
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+  scope: Namespaced
+  names:
+    plural: rbisessions
+    singular: rbisession
+    kind: RBISession
+    shortNames:
+      - rbi

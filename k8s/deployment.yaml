@@ -1,0 +1,145 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rbi-service
+  namespace: default
+  labels:
+    app: rbi-service
+    version: v1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: rbi-service
+  template:
+    metadata:
+      labels:
+        app: rbi-service
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+      - name: rbi-service
+        image: rbi-service:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        env:
+        - name: PORT
+          value: "8080"
+        - name: LOG_LEVEL
+          value: "info"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 20
+          timeoutSeconds: 5
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rbi-service
+  namespace: default
+  labels:
+    app: rbi-service
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: http
+    protocol: TCP
+    name: http
+  selector:
+    app: rbi-service
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rbi-controller
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rbi-controller
+rules:
+- apiGroups: ["versa.io"]
+  resources: ["rbisessions"]
+  verbs: ["get", "list", "watch", "update", "patch"]
+- apiGroups: ["versa.io"]
+  resources: ["rbisessions/status"]
+  verbs: ["get", "update", "patch"]
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch", "create", "delete"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: rbi-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: rbi-controller
+subjects:
+- kind: ServiceAccount
+  name: rbi-controller
+  namespace: default
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rbi-controller
+  namespace: default
+  labels:
+    app: rbi-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rbi-controller
+  template:
+    metadata:
+      labels:
+        app: rbi-controller
+    spec:
+      serviceAccountName: rbi-controller
+      containers:
+      - name: controller
+        image: rbi-controller:latest
+        imagePullPolicy: IfNotPresent
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 200m
+            memory: 256Mi
